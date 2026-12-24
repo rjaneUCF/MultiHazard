@@ -18,16 +18,16 @@ Diag_Non_Con_Sel(
 
 \item{Omit}{Character vector specifying any distributions that are not to be tested. Default \code{"NA"}, all distributions are fit.}
 
-\item{x_lab}{Numeric vector of length one specifying. Label on the x-axis of histogram and cumulative distribution plot.}
+\item{x_lab}{Character vector of length one specifying. Label on the x-axis of histogram and cumulative distribution plot.}
 
 \item{y_lim_min}{Numeric vector of length one specifying the lower y-axis limit of the histogram.}
 
 \item{y_lim_max}{Numeric vector of length one specifying the upper y-axis limit of the histogram.}
 
-\item{Selected}{Character vector of length one specifying the chosen distribution. Options are: Gaussian \code{"Gaus"}, Gumbel \code{"Gum"}, Laplace \code{"Lapl"}, logistic \code{"Logis"}, and reverse Gumbel \code{"RGum"}.}
+\item{Selected}{Character vector of length one specifying the chosen distribution. Options are: asymmetric Laplace \code{"ALD"}, Gaussian \code{"Gaus"}, Gumbel \code{"Gum"}, Laplace \code{"Lapl"}, logistic \code{"Logis"}, and reverse Gumbel \code{"RGum"}.}
 }
 \value{
-Panel consisting of three plots. Upper plot: Plots depicting the AIC of the two fitted distributions. Middle plot: Probability Density Functions (PDFs) of the \code{selected} distributions superimposed on a histogram of the data. Lower plot: Cumulative distribution function (CDFs) of the \code{selected} distribution overlaid on a plot of the empirical CDF.
+Panel consisting of three plots. Upper plot: Plots depicting the AIC of the fitted distributions. Middle plot: Probability Density Functions (PDFs) of the \code{selected} distributions superimposed on a histogram of the data. Lower plot: Cumulative distribution function (CDFs) of the \code{selected} distribution overlaid on a plot of the empirical CDF.
 }
 \description{
 Plots demonstrating the goodness of fit of a selected (not truncated) non-extreme marginal distribution to a dataset.

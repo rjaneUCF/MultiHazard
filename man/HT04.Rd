@@ -7,7 +7,7 @@
 HT04(
   data_Detrend_Dependence_df,
   data_Detrend_Declustered_df,
-  u_Dependence,
+  u_Dependence = 0.7,
   Migpd,
   mu = 365.25,
   N = 100,
@@ -48,6 +48,9 @@ List comprising the fitted HT04 models \code{Models}, proportion of the time eac
 Fits the conditional multivariate approach of Heffernan and Tawn (2004) to a dataset and simulates realizations from the fitted model. Function utilizes the \code{mexDependence} and \code{predict.mex.conditioned} functions from the \code{texmex} package.
 }
 \examples{
+#Format date column
+S20.Detrend.Declustered.df$Date =
+      as.Date(as.character(S20.Detrend.Declustered.df$Date), format = "\%m/\%d/\%Y")
 #Fit GPD marginal distributions above the threshold
 S20.Migpd<-Migpd_Fit(Data=S20.Detrend.Declustered.df[,-1],
                      Data_Full=S20.Detrend.Declustered.df[,-1],
