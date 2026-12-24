@@ -107,7 +107,7 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
   }
 
   # Marginal distribution validation
-  valid_dists <- c("BS","Exp", "Gam(2)", "Gam(3)", "GamMix(2)", "GamMix(3)", "Gaus", "Gum", "InvG", "Lapl", "Logis", "LNorm", "RGum", "TNorm","Twe", "Weib")
+  valid_dists <- c("ALD","BS","Exp", "Gam(2)", "Gam(3)", "GamMix(2)", "GamMix(3)", "Gaus", "Gum", "InvG", "Lapl", "Logis", "LNorm", "RGum", "TNorm","Twe", "Weib")
   if (!Marginal_Dist1 %in% valid_dists) {
     stop("Invalid Marginal_Dist1. Must be one of: ", paste(valid_dists, collapse = ", "), ".")
   }
@@ -139,8 +139,8 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
     stop("N must be a positive integer.")
   }
 
-  if (N_Ensemble <= 0 || N_Ensemble != round(N_Ensemble)) {
-    stop("N_Ensemble must be a positive integer.")
+  if (N_Ensemble < 0 || N_Ensemble != round(N_Ensemble)) {
+    stop("N_Ensemble must be a non-negative integer.")
   }
 
   # Simulation constraints
@@ -261,6 +261,13 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
   }
 
   #Fit the specified marginal distribution (Marginal_Dist1) to the non-conditioned variable con2 in Data_Con1.
+  if(Marginal_Dist1=="ALD"){
+    if(is.na(Marginal_Dist1_Par)){
+       marginal_non_con1<-fit_ald(Data_Con1[,con2])
+    }else{
+      marginal_non_con1<-Marginal_Dist1_Par
+    }
+  }
   if(Marginal_Dist1 == "BS"){
     if(is.na(Marginal_Dist1_Par)){
       bdata2 <- data.frame(shape = exp(-0.5), scale = exp(0.5))
@@ -372,7 +379,7 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
   if(Marginal_Dist1 == "Twe"){
     if(is.na(Marginal_Dist1_Par)){
       capture.output(
-      marginal_non_con1<-tweedie.profile(Data_Con1[,con2] ~ 1,p.vec=seq(1.5, 2.5, by=0.2), do.plot=FALSE),
+      marginal_non_con1<-tweedie_profile(Data_Con1[,con2] ~ 1,p.vec=seq(1.5, 2.5, by=0.2), do.plot=FALSE),
       type = "output"
       )
     }else{
@@ -400,6 +407,13 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
   }
 
   ##Fit the specified marginal distribution (Marginal_Dist2) to the non-conditioned variable con1 in Data_Con2.
+  if(Marginal_Dist2=="ALD"){
+    if(is.na(Marginal_Dist2_Par)){
+      marginal_non_con2<-fit_ald(Data_Con2[,con1])
+    }else{
+     marginal_non_con2<-Marginal_Dist2_Par
+    }
+  }
   if(Marginal_Dist2 == "BS"){
     if(is.na(Marginal_Dist2_Par)){
       bdata2 <- data.frame(shape = exp(-0.5), scale = exp(0.5))
@@ -473,7 +487,7 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
   }
   if(any(Marginal_Dist2=="Lapl")){
    if(is.na(Marginal_Dist2_Par)){
-    marginal_non_con2 <- fitdistr(Data_Con2[,con1], dlaplace, start=list(location=mean(Data), scale=sd(Data)/sqrt(2)))
+    marginal_non_con2 <- fitdistr(Data_Con2[,con1], dlaplace, start=list(location=mean(Data_Con2[,con1]), scale=sd(Data_Con2[,con1])/sqrt(2)))
    }else{
     marginal_non_con2<-Marginal_Dist2_Par
    }
@@ -511,7 +525,7 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
   if(Marginal_Dist2 == "Twe"){
     if(is.na(Marginal_Dist2_Par)){
       capture.output(
-      marginal_non_con2<-tweedie.profile(Data_Con2[,con1] ~ 1,p.vec=seq(1.5, 2.5, by=0.2), do.plot=FALSE),
+      marginal_non_con2<-tweedie_profile(Data_Con2[,con1] ~ 1,p.vec=seq(1.5, 2.5, by=0.2), do.plot=FALSE),
       type = "output"
       )
     }else{
@@ -546,6 +560,9 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
   }
 
   #Transform the realizations of the non-conditioned variable con2 to the original scale using the quantile function of the selected parametric (non-extreme value) distribution (Marginal_Dist1).
+  if(Marginal_Dist1=="ALD"){
+    cop.sample1.non.con<-qald(sample[,con2],as.numeric(marginal_non_con1$estimate[1]), as.numeric(marginal_non_con1$estimate[2]), as.numeric(marginal_non_con1$estimate[3]))
+  }
   if(Marginal_Dist1=="BS"){
     cop.sample1.non.con<-qbisa(sample[,con2], as.numeric(Coef(marginal_non_con1)[1]), as.numeric(Coef(marginal_non_con1)[2]))
   }
@@ -580,14 +597,24 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
   if(Marginal_Dist1=="Gaus"){
     cop.sample1.non.con<-qnorm(sample[,con2], mean = as.numeric(marginal_non_con1$estimate[1]), sd = as.numeric(marginal_non_con1$estimate[2]))
   }
+
+  if (Marginal_Dist1 == "Gum") {
+    cop.sample1.non.con <- qGU(sample[, con2], mu = as.numeric(marginal_non_con1$mu.coefficients), sigma = exp(as.numeric(marginal_non_con1$sigma.coefficients)))
+  }
   if(Marginal_Dist1=="InvG"){
     cop.sample1.non.con<-qinvgauss(sample[,con2], mean = as.numeric(marginal_non_con1$estimate[1]), shape = as.numeric(marginal_non_con1$estimate[2]))
+  }
+  if (Marginal_Dist1 == "Lapl") {
+    cop.sample1.non.con <- qlaplace(sample[, con2], location = as.numeric(marginal_non_con1$estimate[1]), scale = as.numeric(marginal_non_con1$estimate[2]))
   }
   if(Marginal_Dist1=="Logis"){
     cop.sample1.non.con<-qlogis(sample[,con2], location = as.numeric(marginal_non_con1$estimate[1]), scale = as.numeric(marginal_non_con1$estimate[2]))
   }
   if(Marginal_Dist1=="LNorm"){
     cop.sample1.non.con<-qlnorm(sample[,con2], meanlog = as.numeric(marginal_non_con1$estimate[1]), sdlog = as.numeric(marginal_non_con1$estimate[2]))
+  }
+  if (Marginal_Dist1 == "RGum") {
+    cop.sample1.non.con <- qRG(sample[, con2], mu = as.numeric(marginal_non_con1$mu.coefficients), sigma = exp(as.numeric(marginal_non_con1$sigma.coefficients)))
   }
   if(Marginal_Dist1=="TNorm"){
     cop.sample1.non.con<-qtruncnorm(sample[,con2], a=min(Data_Con1[,con2]), mean = as.numeric(marginal_non_con1$estimate[1]), sd = as.numeric(marginal_non_con1$estimate[2]))
@@ -621,6 +648,9 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
   }
 
   #Transform the realizations of the non-conditioned variable con1 to the original scale using the inverse CDF (quantile function) of the selected parametric (non-extreme value) distribution (Marginal_Dist2).
+  if(Marginal_Dist2=="ALD"){
+    cop.sample2.non.con<-qald(sample[,con1],as.numeric(marginal_non_con2$estimate[1]), as.numeric(marginal_non_con2$estimate[2]), as.numeric(marginal_non_con2$estimate[3]))
+  }
   if(Marginal_Dist2=="BS"){
     cop.sample2.non.con<-qbisa(sample[,con1], as.numeric(Coef(marginal_non_con2)[1]), as.numeric(Coef(marginal_non_con2)[2]))
   }
@@ -655,14 +685,23 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
   if(Marginal_Dist2=="Gaus"){
     cop.sample2.non.con<-qnorm(sample[,con1], mean = as.numeric(marginal_non_con2$estimate[1]), sd=as.numeric(marginal_non_con2$estimate[2]))
   }
+  if (Marginal_Dist2 == "Gum") {
+    cop.sample2.non.con <- qGU(sample[, con1], mu = as.numeric(marginal_non_con2$mu.coefficients), sigma = exp(as.numeric(marginal_non_con2$sigma.coefficients)))
+  }
   if(Marginal_Dist2=="InvG"){
     cop.sample2.non.con<-qinvgauss(sample[,con1], mean = as.numeric(marginal_non_con2$estimate[1]), shape=as.numeric(marginal_non_con2$estimate[2]))
   }
   if(Marginal_Dist2=="LNorm"){
     cop.sample2.non.con<-qlnorm(sample[,con1], meanlog = as.numeric(marginal_non_con2$estimate[1]), sdlog = as.numeric(marginal_non_con2$estimate[2]))
   }
+  if (Marginal_Dist2 == "Lapl") {
+    cop.sample2.non.con <- qlaplace(sample[, con1], location = as.numeric(marginal_non_con2$estimate[1]), scale = as.numeric(marginal_non_con2$estimate[2]))
+  }
   if(Marginal_Dist2=="Logis"){
     cop.sample2.non.con<-qlogis(sample[,con1], location = as.numeric(marginal_non_con2$estimate[1]), scale=as.numeric(marginal_non_con2$estimate[2]))
+  }
+  if (Marginal_Dist2 == "RGum") {
+    cop.sample2.non.con <- qRG(sample[, con1], mu = as.numeric(marginal_non_con2$mu.coefficients),sigma = exp(as.numeric(marginal_non_con2$sigma.coefficients)))
   }
   if(Marginal_Dist2=="TNorm"){
     cop.sample2.non.con<-qtruncnorm(sample[,con1], a=min(Data_Con2[,con1]), mean = as.numeric(marginal_non_con2$estimate[1]), sd = as.numeric(marginal_non_con2$estimate[2]))
@@ -729,7 +768,10 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
       con1.x = approx(1-1/Tab1[,1],Tab1[,2],xout=u1+as.numeric(unlist(xy160[[1]][2]))*(((1-1/(mu*RP[k]))-u1)/max(as.numeric(unlist(xy160[[1]][2])))))$y
     }
 
-    #Transform the non-conditioned variable in Data_Con1, Con2' to the original scale using the quantile function of the selected parameteric (non-extreme value) distributions
+    #Transform the non-conditioned variable in Data_Con1, Con2' to the original scale using the quantile function of the selected parametric (non-extreme value) distributions
+    if(Marginal_Dist1=="ALD"){
+      con1.y<-qald(as.numeric(unlist(xy160[[1]][3])),as.numeric(marginal_non_con1$estimate[1]), as.numeric(marginal_non_con1$estimate[2]), as.numeric(marginal_non_con1$estimate[3]))
+    }
     if(Marginal_Dist1=="BS"){
       con1.y<-qbisa(as.numeric(unlist(xy160[[1]][3])),as.numeric(Coef(marginal_non_con1)[1]),as.numeric(Coef(marginal_non_con1)[2]))
     }
@@ -757,7 +799,7 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
       prob.MX2 <- round(marginal_non_con1$prob[2],3)
       prob.MX3 <- 1 - prob.MX1 - prob.MX2
       #prob.MX3 - round(fit.GamMIX3_GA$prob[3],5) < 0.00001
-      con1.y<-pMX(xx, mu=list(mu1=exp(marginal_non_con1$models[[1]]$mu.coefficients), mu2=exp(marginal_non_con1$models[[2]]$mu.coefficients), mu3=exp(marginal_non_con1$models[[3]]$mu.coefficients)),
+      cdf.MX<-pMX(xx, mu=list(mu1=exp(marginal_non_con1$models[[1]]$mu.coefficients), mu2=exp(marginal_non_con1$models[[2]]$mu.coefficients), mu3=exp(marginal_non_con1$models[[3]]$mu.coefficients)),
                   sigma=list(sigma1=exp(marginal_non_con1$models[[1]]$sigma.coefficients), sigma2=exp(marginal_non_con1$models[[2]]$sigma.coefficients), sigma3=exp(marginal_non_con1$models[[3]]$sigma.coefficients)),
                   pi = list(pi1=prob.MX1, pi2=prob.MX2, pi3=prob.MX3), family=list(fam1="GA", fam2="GA", fam3="GA"))
       con1.y <- approx(cdf.MX, xx, as.numeric(unlist(xy160[[1]][3])))$y
@@ -765,11 +807,20 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
     if(Marginal_Dist1=="Gaus"){
       con1.y<-qnorm(as.numeric(unlist(xy160[[1]][3])),as.numeric(marginal_non_con1$estimate[1]),as.numeric(marginal_non_con1$estimate[2]))
     }
+    if (Marginal_Dist1 == "Gum") {
+      con1.y <- qGU(as.numeric(unlist(xy160[[1]][3])),  mu = as.numeric(marginal_non_con1$mu.coefficients), sigma = exp(as.numeric(marginal_non_con1$sigma.coefficients)))
+    }
     if(Marginal_Dist1=="InvG"){
       con1.y<-qinvgauss(as.numeric(unlist(xy160[[1]][3])),as.numeric(marginal_non_con1$estimate[1]),as.numeric(marginal_non_con1$estimate[2]))
     }
+    if(Marginal_Dist1=="Lapl"){
+      con1.y<-qlaplace(as.numeric(unlist(xy160[[1]][3])),as.numeric(marginal_non_con1$estimate[1]), as.numeric(marginal_non_con1$estimate[2]))
+    }
     if(Marginal_Dist1=="Logis"){
       con1.y<-qlogis(as.numeric(unlist(xy160[[1]][3])),as.numeric(marginal_non_con1$estimate[1]),as.numeric(marginal_non_con1$estimate[2]))
+    }
+    if(Marginal_Dist1=="RGum"){
+      con1.y <- qRG(as.numeric(unlist(xy160[[1]][3])), mu = as.numeric(marginal_non_con1$mu.coefficients), sigma = exp(as.numeric(marginal_non_con1$sigma.coefficients)))
     }
     if(Marginal_Dist1=="LNorm"){
       con1.y<-qlnorm(as.numeric(unlist(xy160[[1]][3])),meanlog = as.numeric(marginal_non_con1$estimate[1]), sdlog = as.numeric(marginal_non_con1$estimate[2]))
@@ -784,15 +835,15 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
       con1.y<-qweibull(as.numeric(unlist(xy160[[1]][3])),as.numeric(marginal_non_con1$estimate[1]),as.numeric(marginal_non_con1$estimate[2]))
     }
 
-    #Linearly interpolate the points at a 0.01 increment  on the x-axis between the smallest and largest x-value on the contour.
-    prediction.points<-approx(c(con1.x),c(con1.y),xout=seq(min(con1.x),max(con1.x),0.01))$y
+    #Linearly interpolate the points at a 10^-Decimal_Place increment  on the x-axis between the smallest and largest x-value on the contour.
+    prediction.points<-approx(c(con1.x),c(con1.y),xout=seq(min(con1.x),max(con1.x),10^-Decimal_Place))$y
     #Put the results of the interpolation in a data frame.
-    prediction.points<-data.frame(seq(min(con1.x),max(con1.x),0.01),prediction.points)
+    prediction.points<-data.frame(seq(min(con1.x),max(con1.x),10^-Decimal_Place),prediction.points)
 
-    #Linearly interpolate the points at a 0.01 increment  on the y-axis between the smallest and largest y-value on the contour (as above but with x and y reversed).
-    prediction.points.reverse<-approx(c(con1.y),c(con1.x),xout=seq(min(con1.y),max(con1.y),0.01))$y
+    #Linearly interpolate the points at a 10^-Decimal_Place increment  on the y-axis between the smallest and largest y-value on the contour (as above but with x and y reversed).
+    prediction.points.reverse<-approx(c(con1.y),c(con1.x),xout=seq(min(con1.y),max(con1.y),10^-Decimal_Place))$y
     #Put the results of the interpolation in a data frame.
-    prediction.points.reverse<-data.frame(seq(min(con1.y),max(con1.y),0.01),prediction.points.reverse)
+    prediction.points.reverse<-data.frame(seq(min(con1.y),max(con1.y),10^-Decimal_Place),prediction.points.reverse)
 
     #Combine the two data frames derived above - ordering the rows in terms of the magnitudes of the x-values.
     con1.prediction.points.ALL<-data.frame(c(prediction.points[,1],prediction.points.reverse[,2])[order((c(prediction.points[,1],prediction.points.reverse[,2])))],c(prediction.points[,2],prediction.points.reverse[,1])[order((c(prediction.points[,1],prediction.points.reverse[,2])))])
@@ -836,7 +887,10 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
      con2.y = approx(1-1/Tab2[,1],Tab2[,2],xout=u2+as.numeric(unlist(xy160[[1]][3]))*(((1-1/(mu*RP[k]))-u2)/max(as.numeric(unlist(xy160[[1]][3])))))$y
     }
 
-    #Transform the non-conditioned variable in Data_Con2, Con1' to the original scale using the quantile function of the selected parameteric (non-extreme value) distributions.
+    #Transform the non-conditioned variable in Data_Con2, Con1' to the original scale using the quantile function of the selected parametric (non-extreme value) distributions.
+    if(Marginal_Dist2=="ALD"){
+      con2.x<-qald(as.numeric(unlist(xy160[[1]][2])),as.numeric(marginal_non_con2$estimate[1]), as.numeric(marginal_non_con2$estimate[2]), as.numeric(marginal_non_con2$estimate[3]))
+    }
     if(Marginal_Dist2=="BS"){
       con2.x<-qbisa(as.numeric(unlist(xy160[[1]][2])), as.numeric(Coef(marginal_non_con2)[1]),as.numeric(Coef(marginal_non_con2)[2]))
     }
@@ -872,11 +926,20 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
     if(Marginal_Dist2=="Gaus"){
       con2.x<-qnorm(as.numeric(unlist(xy160[[1]][2])), as.numeric(marginal_non_con2$estimate[1]), as.numeric(marginal_non_con2$estimate[2]))
     }
+    if (Marginal_Dist2 == "Gum") {
+      con2.x <- qGU(as.numeric(unlist(xy160[[1]][2])), mu = as.numeric(marginal_non_con2$mu.coefficients), sigma = exp(as.numeric(marginal_non_con2$sigma.coefficients)))
+    }
     if(Marginal_Dist2=="InvG"){
       con2.x<-qinvgauss(as.numeric(unlist(xy160[[1]][2])), as.numeric(marginal_non_con2$estimate[1]), as.numeric(marginal_non_con2$estimate[2]))
     }
+    if(Marginal_Dist2=="Lapl"){
+      con2.x<-qlaplace(as.numeric(unlist(xy160[[1]][2])),as.numeric(marginal_non_con2$estimate[1]), as.numeric(marginal_non_con2$estimate[2]))
+    }
     if(Marginal_Dist2=="Logis"){
       con2.x<-qlogis(as.numeric(unlist(xy160[[1]][2])),as.numeric(marginal_non_con2$estimate[1]),as.numeric(marginal_non_con2$estimate[2]))
+    }
+    if(Marginal_Dist2=="RGum"){
+      con2.x <- qRG(as.numeric(unlist(xy160[[1]][2])), mu = as.numeric(marginal_non_con2$mu.coefficients), sigma = exp(as.numeric(marginal_non_con2$sigma.coefficients)))
     }
     if(Marginal_Dist2=="LNorm"){
       con2.x<-qlnorm(as.numeric(unlist(xy160[[1]][2])), meanlog = as.numeric(marginal_non_con2$estimate[1]), sdlog = as.numeric(marginal_non_con2$estimate[2]))
@@ -965,7 +1028,7 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
       #Find the maximum x-value from the two quantile isolines at each x-value in y.2.
       x.2<-numeric(length(y.2))
       for(i in 1:length(y.2)){
-        vals<-c(round(con1.prediction.points.ALL[,1],2)[which(con1.prediction.points.ALL.Round==y.2[i])])
+        vals<-c(round(con1.prediction.points.ALL[,1],Decimal_Place)[which(con1.prediction.points.ALL.Round==y.2[i])])
         x.2[i] <- if(length(vals) > 0) max(vals) else -Inf
       }
 
@@ -1016,7 +1079,7 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
       #used as estimates of the relative probability of the points on the isoline according to the original data.
       remove<-which(cop.sample[,1] > Sim_Max*max(Data[,1],na.rm=T) | cop.sample[,2] > Sim_Max*max(Data[,2],na.rm=T))
       if(Isoline_Probs=="Sample"){
-        if(length(remove)>1){
+        if(length(remove)>0){
           cop.sample<-cop.sample[-remove,]
         }
         prediction<-kde(x=cop.sample, eval.points=Iso)$estimate
@@ -1031,7 +1094,7 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
       ###Extract design event(s)
 
       #Find the 'most likely' design event and add it to the plot (denoted by a diamond).
-      MostLikelyEvent.AND<-data.frame(as.numeric(Iso[which(prediction==max(prediction,na.rm=T)),1]),as.numeric(Iso[which(prediction==max(prediction,na.rm=T)),2]))
+      MostLikelyEvent.AND<-data.frame(as.numeric(Iso[which(prediction==max(prediction,na.rm=T))[1],1]),as.numeric(Iso[which(prediction==max(prediction,na.rm=T))[1],2]))
       colnames(MostLikelyEvent.AND) <- c(names(Data)[1],names(Data)[2])
       MostLikelyEvent[[k]]<-MostLikelyEvent.AND
 
@@ -1050,7 +1113,8 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
       FullDependence[[k]]<-FullDependence.AND
       #Generate a sample of events along the contour. Sample is weighted according to the probabilities
       #given by the KDE estimate for each point on the isoline. Sample size is N_Ensemble.
-      sample.AND <- Iso[sample(1:length(prediction[prediction>0]),size = N_Ensemble, replace = TRUE, prob=prediction[prediction>0]),]
+      pos <- which(prediction > 0)
+      sample.AND <- Iso[pos[sample.int(length(pos), size = N_Ensemble, replace = TRUE, prob = prediction[pos])], ]
       colnames(sample.AND) <- c(names(Data)[1],names(Data)[2])
       #Put the ensemble of design event into a data frame to form part of the function's output.
       Ensemble[[k]] <- data.frame(sample.AND)
@@ -1063,7 +1127,7 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
       #In the following lines of code the maximum y-values at each x-value from the two quantile isolines are extracted
 
       #Generate a sequence of x-values at a 0.01 increment starting at the minimum and ending at the maximum points from the two conditional isolines. Round to 2 decimal places.
-      x.1<-round(seq(min(Data[,1],con1.prediction.points.ALL[,1],con2.prediction.points.ALL[,1],na.rm = T),max(Data[,1],con1.prediction.points.ALL[,1],con2.prediction.points.ALL[,1],na.rm = T),10^-10^-Decimal_Place),Decimal_Place)
+      x.1<-round(seq(min(Data[,1],con1.prediction.points.ALL[,1],con2.prediction.points.ALL[,1],na.rm = T),max(Data[,1],con1.prediction.points.ALL[,1],con2.prediction.points.ALL[,1],na.rm = T),10^-Decimal_Place),Decimal_Place)
       #Round the x-values  from both quantile isolines to 2 decimal places
       con1.prediction.points.ALL.Round<-round(con1.prediction.points.ALL[,1],Decimal_Place)
       con2.prediction.points.ALL.Round<-round(con2.prediction.points.ALL[,1],Decimal_Place)
@@ -1098,7 +1162,7 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
       #Find the maximum x-value from the two quantile isolines at each x-value in y.2.
       x.2<-numeric(length(y.2))
       for(i in 1:length(y.2)){
-        vals<-max(round(con1.prediction.points.ALL[,1],2)[which(con1.prediction.points.ALL.Round==y.2[i])])
+        vals<-c(round(con2.prediction.points.ALL[,1],Decimal_Place)[which(con2.prediction.points.ALL.Round==y.2[i])])
         x.2[i] <- if(length(vals) > 0) max(vals) else -Inf
       }
 
@@ -1149,7 +1213,7 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
       #used as estimates of the relative probability of the points on the isoline according to the original data.
       remove<-which(cop.sample[,1] > Sim_Max*max(Data[,1],na.rm=T) | cop.sample[,2] > Sim_Max*max(Data[,2],na.rm=T))
       if(Isoline_Probs=="Sample"){
-        if(length(remove)>1){
+        if(length(remove)>0){
           cop.sample<-cop.sample[-remove,]
         }
         prediction<-kde(x=cop.sample, eval.points=Iso)$estimate
@@ -1164,7 +1228,7 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
 
       #Find the 'most likely' design event and add it to the plot (denoted by a diamond).
       #x.MostLikelyEvent.AND[k]<-as.numeric(Iso[which(prediction==max(prediction,na.rm=T)),1])
-      MostLikelyEvent.AND<-data.frame(as.numeric(Iso[which(prediction==max(prediction,na.rm=T)),1]),as.numeric(Iso[which(prediction==max(prediction,na.rm=T)),2]))
+      MostLikelyEvent.AND<-data.frame(as.numeric(Iso[which(prediction==max(prediction,na.rm=T))[1],1]),as.numeric(Iso[which(prediction==max(prediction,na.rm=T))[1],2]))
       colnames(MostLikelyEvent.AND) <- c(names(Data)[1],names(Data)[2])
       MostLikelyEvent[[k]]<-MostLikelyEvent.AND
 
@@ -1183,7 +1247,8 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
       FullDependence[[k]]<-FullDependence.AND
       #Generate a sample of events along the contour. Sample is weighted according to the probabilities
       #given by the KDE estimate for each point on the isoline. Sample size is N_Ensemble.
-      sample.AND <- Iso[sample(1:length(prediction[prediction>0]),size = N_Ensemble, replace = TRUE, prob=prediction[prediction>0]),]
+      pos <- which(prediction > 0)
+      sample.AND <- Iso[pos[sample.int(length(pos), size = N_Ensemble, replace = TRUE, prob = prediction[pos])], ]
       colnames(sample.AND) <- c(names(Data)[1],names(Data)[2])
       #Put the ensemble of design event into a data frame to form part of the function's output.
       Ensemble[[k]] <- data.frame(sample.AND)
@@ -1285,7 +1350,7 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
       #used as estimates of the relative probability of the points on the isoline according to the original data.
       remove<-which(cop.sample[,1] > Sim_Max*max(Data[,1],na.rm=T) | cop.sample[,2] > Sim_Max*max(Data[,2],na.rm=T))
       if(Isoline_Probs=="Sample"){
-        if(length(remove)>1){
+        if(length(remove)>0){
           cop.sample<-cop.sample[-remove,]
         }
         prediction<-kde(x=cop.sample, eval.points=Iso)$estimate
@@ -1315,7 +1380,8 @@ Design_Event_2D<-function(Data, Data_Con1, Data_Con2, u1, u2, Thres1=NA, Thres2=
       FullDependence[[k]]<-FullDependence.AND
       #Generate a sample of events along the contour. Sample is weighted according to the probabilities
       #given by the KDE estimate for each point on the isoline. Sample size is N_Ensemble.
-      sample.AND <- Iso[sample(1:length(prediction[prediction>0]),size = N_Ensemble, replace = TRUE, prob=prediction[prediction>0]),]
+      pos <- which(prediction > 0)
+      sample.AND <- Iso[pos[sample.int(length(pos), size = N_Ensemble, replace = TRUE, prob = prediction[pos])], ]
       colnames(sample.AND) <- c(names(Data)[1],names(Data)[2])
       #Put the ensemble of design event into a data frame to form part of the function's output.
       Ensemble[[k]] <- data.frame(sample.AND)

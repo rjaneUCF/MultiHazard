@@ -1,14 +1,14 @@
 #' Goodness of fit of non-extreme marginal distributions
 #'
-#' Fits two (unbounded) non-extreme marginal distributions to a dataset and returns three plots demonstrating their relative goodness of fit.
-#' The distributions are the Gaussian \code{"Gaus"}, Gumbel \code{"Gum"}, Laplace \code{"Lapl"}, Logistic \code{"Logis"} and the reverse Gumbel \code{"RGum"}.
+#' Fits up to six (unbounded) non-extreme marginal distributions to a dataset and returns three plots demonstrating their relative goodness of fit.
+#' The distributions are the asymmetric Laplace \code{"ALD"}, Gaussian \code{"Gaus"}, Gumbel \code{"Gum"}, Laplace \code{"Lapl"}, Logistic \code{"Logis"} and the reverse Gumbel \code{"RGum"}.
 
 #' @param Data Numeric vector containing realizations of the variable of interest.
 #' @param Omit Character vector specifying any distributions that are not to be tested. Default \code{"NA"}, all distributions are fit.
 #' @param x_lab Character vector of length one specifying the label on the x-axis of histogram and cumulative distribution plot.
 #' @param y_lim_min Numeric vector of length one specifying the lower y-axis limit of the histogram. Default is \code{0}.
 #' @param y_lim_max Numeric vector of length one specifying the upper y-axis limit of the histogram. Default is \code{1}.
-#' @return Dataframe \code{$AIC} giving the AIC associated with each distribution and the name of the best fitting distribution \code{$Best_fit}. Panel consisting of three plots. Upper plot: Plot depicting the AIC of the two fitted distributions. Middle plot: Probability Density Functions (PDFs) of the fitted distributions superimposed on a histogram of the data. Lower plot: Cumulative Distribution Functions (CDFs) of the fitted distributions overlaid on a plot of the empirical CDF.
+#' @return Dataframe \code{$AIC} giving the AIC associated with each distribution and the name of the best fitting distribution \code{$Best_fit}. Panel consisting of three plots. Upper plot: Plot depicting the AIC of the fitted distributions. Middle plot: Probability Density Functions (PDFs) of the fitted distributions superimposed on a histogram of the data. Lower plot: Cumulative Distribution Functions (CDFs) of the fitted distributions overlaid on a plot of the empirical CDF.
 #' @seealso \code{\link{Copula_Threshold_2D}}
 #' @export
 #' @examples
@@ -84,7 +84,7 @@ Diag_Non_Con<-function(Data,Omit=NA,x_lab,y_lim_min=0,y_lim_max=1){
   }
 
   # Validate Omit parameter
-  valid_distributions <- c("Gaus", "Gum", "Lapl", "Logis", "RGum")
+  valid_distributions <- c("ALD","Gaus", "Gum", "Lapl", "Logis", "RGum")
   if (!is.na(Omit[1])) {
     if (!all(Omit %in% valid_distributions)) {
       invalid_omit <- Omit[!Omit %in% valid_distributions]
@@ -117,9 +117,9 @@ Diag_Non_Con<-function(Data,Omit=NA,x_lab,y_lim_min=0,y_lim_max=1){
   mypalette<-brewer.pal(9,"Set1")
 
   #Distributions to test
-  Dist<-c("Gaus","Gum","Lapl","Logis","RGum")
+  Dist<-c("ALD","Gaus","Gum","Lapl","Logis","RGum")
   Dist.2 <- Dist
-  Test<-1:5
+  Test<-1:6
   if(!is.na(Omit[1])){
     Test<-Test[-which(Dist %in% Omit)]
     Dist.2 <- Dist.2[-which(Dist %in% Omit)]
@@ -132,6 +132,7 @@ Diag_Non_Con<-function(Data,Omit=NA,x_lab,y_lim_min=0,y_lim_max=1){
   par(mar=c(4.2,4.2,1,1))
 
   #AIC result objects
+  AIC.ALD <- NA
   AIC.Gaus <- NA
   AIC.Gum <- NA
   AIC.Lapl <- NA
@@ -139,7 +140,7 @@ Diag_Non_Con<-function(Data,Omit=NA,x_lab,y_lim_min=0,y_lim_max=1){
   AIC.RGum <- NA
 
   #
-  if(any(Test==2)){
+  if(any(Test==3)){
     fit <- tryCatch(gamlss(Data  ~ 1, family=GU, trace=FALSE),
                     error = function(e) "error")
    if(fit[1] == "error") {
@@ -149,13 +150,13 @@ Diag_Non_Con<-function(Data,Omit=NA,x_lab,y_lim_min=0,y_lim_max=1){
    }
   }
 
-  if(any(Test==3)){
+  if(any(Test==4)){
    fit <- tryCatch(fitdistr(Data, dlaplace, start=list(location=mean(Data),scale=sd(Data)/sqrt(2))),
                    error = function(e) "error")
    Omit.2[2] = ifelse(fit[1]=="error","Lapl",NA)
   }
 
-  if(any(Test==5)){
+  if(any(Test==6)){
    fit <- tryCatch(gamlss(Data ~ 1,family=RG, trace=FALSE),
                    error = function(e) "error")
    if(fit[1] == "error") {
@@ -166,71 +167,80 @@ Diag_Non_Con<-function(Data,Omit=NA,x_lab,y_lim_min=0,y_lim_max=1){
   }
 
   #Distributions to test
-  if(any(is.na(Omit.2[1])==FALSE)){
-    Test<-Test[-which(Dist.2 %in% Omit.2)]
+  if(any(!is.na(Omit.2))){
+    Test<-Test[!(Dist.2 %in% Omit.2)]
   }
 
   #AIC
   if(any(Test==1)){
+    fit<-fit_ald(Data)
+    AIC.ALD <-fit$AIC
+  }
+
+  if(any(Test==2)){
     fit<-fitdistr(Data, "normal")
     AIC.Gaus<-2*length(fit$estimate)-2*fit$loglik
   }
 
-  if(any(Test==2)){
+  if(any(Test==3)){
     fit <- gamlss(Data  ~ 1, family= GU, trace=FALSE)
     AIC.Gum <-fit$aic
   }
 
-  if(any(Test==3)){
+  if(any(Test==4)){
     fit <- fitdistr(Data, dlaplace, start=list(location=mean(Data), scale=sd(Data)/sqrt(2)))
     AIC.Lapl<-2*length(coef(fit))-2*logLik(fit)
   }
 
-
-  if(any(Test==4)){
+  if(any(Test==5)){
     fit<-fitdistr(Data,"logistic")
     AIC.Logis<-2*length(fit$estimate)-2*fit$loglik
   }
 
-  if(any(Test==5)){
+  if(any(Test==6)){
     fit <- gamlss(Data ~ 1,family=RG, trace=FALSE)
     AIC.RGum<-fit$aic
   }
 
 
-  plot(0,xlim=c(0,length(Test)),ylim=c(min(0,AIC.Gaus,AIC.Gum,AIC.Lapl,AIC.Logis,AIC.RGum,na.rm=TRUE),max(0,AIC.Gaus,AIC.Gum,AIC.Logis,AIC.RGum,na.rm=TRUE)),type='n',xlab="Probability Distribution",ylab="AIC",xaxt='n',cex.axis=1,cex.lab=1,las=1)
-  axis(1,seq(0.5,length(Test)-0.5,1),c("Gaussian","Gumbel","Laplace","Logistic","Rev. Gumbel")[Test],cex.axis=0.71)
-  if(any(Test==1)){rect(which(Test==1)-0.5-length(Test)/40,0,which(Test==1)-0.5+length(Test)/40,AIC.Gaus,col=mypalette[3])}
-  if(any(Test==2)){rect(which(Test==2)-0.5-length(Test)/40,0,which(Test==2)-0.5+length(Test)/40,AIC.Gum,col=mypalette[2])}
-  if(any(Test==3)){rect(which(Test==3)-0.5-length(Test)/40,0,which(Test==3)-0.5+length(Test)/40,AIC.Lapl,col=mypalette[4])}
-  if(any(Test==4)){rect(which(Test==4)-0.5-length(Test)/40,0,which(Test==4)-0.5+length(Test)/40,AIC.Logis,col=mypalette[6])}
-  if(any(Test==5)){rect(which(Test==5)-0.5-length(Test)/40,0,which(Test==5)-0.5+length(Test)/40,AIC.RGum,col=mypalette[1])}
+  plot(0,xlim=c(0,length(Test)),ylim=c(min(0,AIC.ALD,AIC.Gaus,AIC.Gum,AIC.Lapl,AIC.Logis,AIC.RGum,na.rm=TRUE),max(0,AIC.ALD,AIC.Gaus,AIC.Gum,AIC.Lapl,AIC.Logis,AIC.RGum,na.rm=TRUE)),type='n',xlab="Probability Distribution",ylab="AIC",xaxt='n',cex.axis=1,cex.lab=1,las=1)
+  axis(1,seq(0.5,length(Test)-0.5,1),c("ALD","Gaussian","Gumbel","Laplace","Logistic","Rev. Gumbel")[Test],cex.axis=0.71)
+  if(any(Test==1)){rect(which(Test==1)-0.5-length(Test)/40,0,which(Test==1)-0.5+length(Test)/40,AIC.ALD,col=mypalette[5])}
+  if(any(Test==2)){rect(which(Test==2)-0.5-length(Test)/40,0,which(Test==2)-0.5+length(Test)/40,AIC.Gaus,col=mypalette[3])}
+  if(any(Test==3)){rect(which(Test==3)-0.5-length(Test)/40,0,which(Test==3)-0.5+length(Test)/40,AIC.Gum,col=mypalette[2])}
+  if(any(Test==4)){rect(which(Test==4)-0.5-length(Test)/40,0,which(Test==4)-0.5+length(Test)/40,AIC.Lapl,col=mypalette[4])}
+  if(any(Test==5)){rect(which(Test==5)-0.5-length(Test)/40,0,which(Test==5)-0.5+length(Test)/40,AIC.Logis,col=mypalette[6])}
+  if(any(Test==6)){rect(which(Test==6)-0.5-length(Test)/40,0,which(Test==6)-0.5+length(Test)/40,AIC.RGum,col=mypalette[1])}
 
   hist(Data, freq=FALSE,xlab=x_lab,col="white",main="",cex.lab=1,cex.axis=1,ylim=c(y_lim_min,y_lim_max),las=1)
   x<-seq(min(Data),max(Data),0.01)
   #text(5.35,0.1,"(f)",font=2,cex=1.75)
-
   if(any(Test==1)){
+    fit<-fit_ald(Data)
+    lines(x,dald(x,fit$estimate[1],fit$estimate[2],fit$estimate[3]),col=mypalette[5],lwd=2)
+  }
+
+  if(any(Test==2)){
     fit<-fitdistr(Data, "normal")
     lines(x,dnorm(x,fit$estimate[1],fit$estimate[2]),col=mypalette[3],lwd=2)
   }
 
-  if(any(Test==2)){
+  if(any(Test==3)){
     fit <- gamlss(Data  ~ 1, family=GU, trace=FALSE)
     lines(x,dGU(x,fit$mu.coefficients,exp(fit$sigma.coefficients)),col=mypalette[2],lwd=2)
   }
 
-  if(any(Test==3)){
+  if(any(Test==4)){
     fit <- fitdistr(Data, dlaplace, start=list(location=mean(Data), scale=sd(Data)/sqrt(2)))
     lines(x,dlaplace(x,fit$estimate[1],fit$estimate[2]),col=mypalette[4],lwd=2)
   }
 
-  if(any(Test==4)){
+  if(any(Test==5)){
   fit<-fitdistr(Data,"logistic")
   lines(x,dlogis(x,fit$estimate[1],fit$estimate[2]),col=mypalette[6],lwd=2)
   }
 
-  if(any(Test==5)){
+  if(any(Test==6)){
   fit <- gamlss(Data ~ 1,family=RG, trace=FALSE)
   lines(x,dRG(x,fit$mu.coefficients,exp(fit$sigma.coefficients)),col=mypalette[1],lwd=2)
   }
@@ -244,35 +254,38 @@ Diag_Non_Con<-function(Data,Omit=NA,x_lab,y_lim_min=0,y_lim_max=1){
   #text(2,1,"(g)",font=2,cex=1.75)
 
   if(any(Test==1)){
+    fit<-fit_ald(Data)
+    lines(x,pald(x,fit$estimate[1],fit$estimate[2],fit$estimate[3]),col=mypalette[5],lwd=2)
+  }
+
+  if(any(Test==2)){
     fit<-fitdistr(Data,"normal")
     lines(x,pnorm(x,fit$estimate[1],fit$estimate[2]),col=mypalette[3],lwd=2)
   }
 
-  if(any(Test==2)){
+  if(any(Test==3)){
     fit <- gamlss(Data  ~ 1, family=GU, trace=FALSE)
   lines(x,pGU(x,fit$mu.coefficients,exp(fit$sigma.coefficients)),col=mypalette[2],lwd=2)
   }
 
-  if(any(Test==3)){
+  if(any(Test==4)){
     fit <- fitdistr(Data, dlaplace, start=list(location=mean(Data), scale=sd(Data)/sqrt(2)))
     lines(x,plaplace(x,fit$estimate[1],fit$estimate[2]),col=mypalette[4],lwd=2)
   }
 
-  if(any(Test==4)){
+  if(any(Test==5)){
     fit<-fitdistr(Data,"logistic")
     lines(x,plogis(x,fit$estimate[1],fit$estimate[2]),col=mypalette[6],lwd=2)
   }
 
-  if(any(Test==5)){
+  if(any(Test==6)){
   fit <- gamlss(Data ~ 1,family=RG, trace=FALSE)
   lines(x,pRG(x,fit$mu.coefficients,exp(fit$sigma.coefficients)),col=mypalette[1],lwd=2)
   }
 
-  AIC<-data.frame(c("Gaus","Gum","Lapl","Logis","RGum"),c(AIC.Gaus,AIC.Gum,AIC.Lapl,AIC.Logis,AIC.RGum))
+  AIC<-data.frame(c("ALD","Gaus","Gum","Lapl","Logis","RGum"),c(AIC.ALD,AIC.Gaus,AIC.Gum,AIC.Lapl,AIC.Logis,AIC.RGum))
   colnames(AIC)<-c("Distribution","AIC")
   Best_fit<-AIC$Distribution[which(AIC$AIC==min(AIC$AIC,na.rm=T))]
   res<-list("AIC"=AIC,"Best_fit"=Best_fit)
   return(res)
 }
-
-

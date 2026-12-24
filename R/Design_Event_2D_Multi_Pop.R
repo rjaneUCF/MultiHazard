@@ -1,6 +1,6 @@
 #' Derives a single or ensemble of bivariate design events
 #'
-#' Calculates the isoline and relative probability of events on the isoline, where the data contains events from two populations. Outputs the single "most-likely" design event or an ensemble of possible design events obtained by sampling along the isoline according to these relative probabilities. The design event under the assumption of full dependence is also computed. Isoline is derived by calculating annual exceedance probabilities from both copula models on a user-specified grid rather by overlaying the partial isolines from the two copula models as in \code{Design_Event_2D}.
+#' Calculates the isoline and relative probability of events on the isoline, where the data contains events from two populations. Outputs the single "most-likely" design event or an ensemble of possible design events obtained by sampling along the isoline according to these relative probabilities. The design event under the assumption of full dependence is also computed. Isoline is derived by calculating annual exceedance probabilities from both copula models on a user-specified grid rather than by overlaying the partial isolines from the two copula models as in \code{Design_Event_2D}.
 #' @param Data Data frame of dimension \code{nx2} containing two co-occurring time series of length \code{n}.
 #' @param Data_Con1 Data frame containing the conditional sample (declustered excesses paired with concurrent values of other variable), conditioned on the variable in the first column for population 1.
 #' @param Data_Con2 Data frame containing the conditional sample (declustered excesses paired with concurrent values of other variable), conditioned on the variable in the second column for population 1.
@@ -15,7 +15,7 @@
 #' @param Thres3 Numeric vector of length one specifying the threshold above which the variable in the first column was sampled in \code{Data_Con3}. Only one of \code{u3} and \code{Thres3} should be supplied. Default is \code{NA}.
 #' @param Thres4 Numeric vector of length one specifying the threshold above which the variable in the second column was sampled in \code{Data_Con4}. Only one of \code{u4} and \code{Thres4} should be supplied. Default is \code{NA}.
 #' @param N_Both_1 Numeric vector of length one specifying the number of data points in population 1 that feature in both conditional samples.
-#' @param N_Both_2 Numeric vector of length one specifying the number of data points in population 1 that feature in both conditional samples.
+#' @param N_Both_2 Numeric vector of length one specifying the number of data points in population 2 that feature in both conditional samples.
 #' @param Copula_Family1 Numeric vector of length one specifying the copula family used to model the \code{Data_Con1} dataset.
 #' @param Copula_Family2 Numeric vector of length one specifying the copula family used to model the \code{Data_Con2} dataset.
 #' @param Copula_Family3 Numeric vector of length one specifying the copula family used to model the \code{Data_Con3} dataset.
@@ -52,8 +52,8 @@
 #' @param Grid_x_max Numeric vector of length one specifying the maximum value of the variable in first column of \code{Data} contained in the grid.
 #' @param Grid_y_min Numeric vector of length one specifying the minimum value of the variable in second column of \code{Data} contained in the grid.
 #' @param Grid_y_max Numeric vector of length one specifying the maximum value of the variable in second column of \code{Data} contained in the grid.
-#' @param Grid_x_interval Numeric vector of length one specifying the resolution of the grid in terms of the variable in first column of \code{Date}. Default is an interval \code{2} of between consecutive values.
-#' @param Grid_y_interval Numeric vector of length one specifying the resolution of the grid in terms of the variable in second column of \code{Date}. Default is an interval \code{0.1} of between consecutive values.
+#' @param Grid_x_interval Numeric vector of length one specifying the resolution of the grid in terms of the variable in first column of \code{Data}. Default is an interval \code{2} of between consecutive values.
+#' @param Grid_y_interval Numeric vector of length one specifying the resolution of the grid in terms of the variable in second column of \code{Data}. Default is an interval \code{0.1} of between consecutive values.
 #' @param x_lab Character vector specifying the x-axis label.
 #' @param y_lab Character vector specifying the y-axis label.
 #' @param x_lim_min Numeric vector of length one specifying x-axis minimum. Default is \code{NA}.
@@ -68,7 +68,7 @@
 #' @return Plot of all the observations (grey circles) as well as the declustered excesses above Thres1 (blue circles) or Thres2 (blue circles), observations may belong to both conditional samples. Also shown is the isoline associated with \code{RP} contoured according to their relative probability of occurrence on the basis of the sample from the two joint distributions, the "most likely" design event (black diamond), and design event under the assumption of full dependence (black triangle) are also shown in the plot. The function also returns a list comprising the design events assuming full dependence \code{"FullDependence"}, as well as once the dependence between the variables is accounted for the "Most likley" \code{"MostLikelyEvent"} as well as an \code{"Ensemble"} of possible design events and relative probabilities of events on the isoline \code{Contour}. The quantile isolines with \code{Quantile_Isoline_1} and \code{Quantile_Isoline_2}, and GPD thresholds with \code{Threshold_1} and \code{Threshold_2}.
 #' @seealso \code{\link{Copula_Threshold_2D}} \code{\link{Diag_Non_Con}} \code{\link{Diag_Non_Con_Trunc}}
 #' @export
-Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_Con4, u1, u2, u3, u4, Thres1=NA, Thres2=NA, Thres3=NA, Thres4=NA, N_Both_1, N_Both_2, Copula_Family1, Copula_Family2, Copula_Family3, Copula_Family4, Marginal_Dist1, Marginal_Dist2, Marginal_Dist3, Marginal_Dist4, Marginal_Dist1_Par=NA, Marginal_Dist2_Par=NA, Marginal_Dist3_Par=NA, Marginal_Dist4_Par=NA, Con1="Rainfall",Con2="OsWL", Con3="Rainfall", Con4="OsWL", GPD1=NA, GPD2=NA, GPD3=NA, GPD4=NA, Rate_Con1=NA, Rate_Con2=NA, Rate_Con3=NA, Rate_Con4=NA, Tab1= NULL, Tab2 = NULL, Tab3 = NULL, Tab4 = NULL, mu=365.25, GPD_Bayes=FALSE, Decimal_Place=2, Grid_x_min = NA ,Grid_x_max = NA, Grid_y_min = NA, Grid_y_max = NA, Grid_x_interval=NA, Grid_y_interval=NA, RP, x_lab="Rainfall (mm)",y_lab="O-sWL (mNGVD 29)",x_lim_min = NA,x_lim_max = NA,y_lim_min = NA,y_lim_max = NA, Isoline_Probs="Sample", N=10^6,N_Ensemble=0,Sim_Max=10,Plot_Quantile_Isoline=FALSE){
+Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_Con4, u1, u2, u3, u4, Thres1=NA, Thres2=NA, Thres3=NA, Thres4=NA, N_Both_1, N_Both_2, Copula_Family1, Copula_Family2, Copula_Family3, Copula_Family4, Marginal_Dist1, Marginal_Dist2, Marginal_Dist3, Marginal_Dist4, Marginal_Dist1_Par=NA, Marginal_Dist2_Par=NA, Marginal_Dist3_Par=NA, Marginal_Dist4_Par=NA, Con1="Rainfall",Con2="OsWL", Con3="Rainfall", Con4="OsWL", GPD1=NULL, GPD2=NULL, GPD3=NULL, GPD4=NULL, Rate_Con1=NA, Rate_Con2=NA, Rate_Con3=NA, Rate_Con4=NA, Tab1= NULL, Tab2 = NULL, Tab3 = NULL, Tab4 = NULL, mu=365.25, GPD_Bayes=FALSE, Decimal_Place=2, Grid_x_min = NA ,Grid_x_max = NA, Grid_y_min = NA, Grid_y_max = NA, Grid_x_interval=NA, Grid_y_interval=NA, RP, x_lab="Rainfall (mm)",y_lab="O-sWL (mNGVD 29)",x_lim_min = NA,x_lim_max = NA,y_lim_min = NA,y_lim_max = NA, Isoline_Probs="Sample", N=10^6,N_Ensemble=0,Sim_Max=10,Plot_Quantile_Isoline=FALSE){
 
   if (!is.data.frame(Data_Con1) || !is.data.frame(Data_Con2) || !is.data.frame(Data_Con3) || !is.data.frame(Data_Con4)) {
     stop("Data_Con1, Data_Con2, Data_Con3 and Data_Con4 must be data frames.")
@@ -104,7 +104,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
 
   if (!is.na(u4) && (u4 <= 0 || u4 >= 1)) {
-    stop("Threshold u3 must be between 0 and 1 (exclusive).")
+    stop("Threshold u4 must be between 0 and 1 (exclusive).")
   }
 
   if (missing(N_Both_1)) {
@@ -149,7 +149,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
     stop("Invalid Copula_Family4.")
   }
   # Marginal distribution validation
-  valid_dists <- c("BS","Exp", "Gam(2)", "Gam(3)", "GamMix(2)", "GamMix(3)", "Gaus", "Gum", "InvG", "Lapl", "Logis", "LNorm", "RGum", "TNorm","Twe", "Weib")
+  valid_dists <- c("ALD","BS","Exp", "Gam(2)", "Gam(3)", "GamMix(2)", "GamMix(3)", "Gaus", "Gum", "InvG", "Lapl", "Logis", "LNorm", "RGum", "TNorm","Twe", "Weib")
   if (!Marginal_Dist1 %in% valid_dists) {
     stop("Invalid Marginal_Dist1. Must be one of: ", paste(valid_dists, collapse = ", "), ".")
   }
@@ -185,8 +185,8 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
     stop("N must be a positive integer.")
   }
 
-  if (N_Ensemble <= 0 || N_Ensemble != round(N_Ensemble)) {
-    stop("N_Ensemble must be a positive integer.")
+  if (N_Ensemble < 0 || N_Ensemble != round(N_Ensemble)) {
+    stop("N_Ensemble must be a non-negative integer.")
   }
 
   # Simulation constraints
@@ -238,6 +238,14 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
     stop("Tab2 must be a data frame with exactly 2 columns.")
   }
 
+  if (!is.null(Tab3) && (!is.data.frame(Tab3) || ncol(Tab3) != 2)) {
+    stop("Tab3 must be a data frame with exactly 2 columns.")
+  }
+
+  if (!is.null(Tab4) && (!is.data.frame(Tab4) || ncol(Tab4) != 2)) {
+    stop("Tab4 must be a data frame with exactly 2 columns.")
+  }
+
   # Logical parameter validation
   if (!is.logical(GPD_Bayes)) {
     stop("GPD_Bayes must be logical (TRUE or FALSE).")
@@ -272,9 +280,9 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
 
   #Define the grid over which to calculate Annual Excedence Probabilities
   Grid_x_min = ifelse(is.na(Grid_x_min),min(Data[,1],na.rm=TRUE),Grid_x_min)
-  Grid_x_max = 2*ifelse(is.na(Grid_x_max),max(Data[,1],na.rm=TRUE),Grid_x_max)
+  Grid_x_max = ifelse(is.na(Grid_x_max), 2*max(Data[,1],na.rm=TRUE), Grid_x_max)
   Grid_y_min = ifelse(is.na(Grid_y_min),min(Data[,2],na.rm=TRUE),Grid_y_min)
-  Grid_y_max = 2*ifelse(is.na(Grid_y_max),max(Data[,2],na.rm=TRUE),Grid_y_max)
+  Grid_y_max = ifelse(is.na(Grid_y_max), 2*max(Data[,2],na.rm=TRUE), Grid_y_max)
   Grid_x_interval = ifelse(is.na(Grid_x_interval),2,Grid_x_interval)
   Grid_y_interval = ifelse(is.na(Grid_y_interval),0.1,Grid_y_interval)
 
@@ -332,6 +340,13 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
 
 
   #Fit the specified marginal distribution (Marginal_Dist1) to the non-conditioned variable con2 in Data_Con1.
+  if(Marginal_Dist1 == "ALD"){
+    if(is.na(Marginal_Dist1_Par)){
+      marginal_non_con1<-fit_ald(Data_Con1[,con2])
+    }else{
+      marginal_non_con1<-Marginal_Dist1_Par
+    }
+  }
   if(Marginal_Dist1 == "BS"){
     if(is.na(Marginal_Dist1_Par)){
       bdata2 <- data.frame(shape = exp(-0.5), scale = exp(0.5))
@@ -350,7 +365,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
   if(Marginal_Dist1 == "Gam(2)"){
     if(is.na(Marginal_Dist1_Par)){
-      marginal_non_con1<-fitdistr(Data_Con1[,con2], "gamma")
+      marginal_non_con1<-suppressWarnings(fitdistr(Data_Con1[,con2], "gamma"))
     }else{
       marginal_non_con1<-Marginal_Dist1_Par
     }
@@ -367,7 +382,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   if(Marginal_Dist1 == "GamMix(2)"){
     if(is.na(Marginal_Dist1_Par)){
       data.gamlss<-data.frame(X=Data_Con1[,con2])
-      marginal_non_con1 <- tryCatch(gamlssMX(X~1, data=data.gamlss, family=GA, K=2),
+      marginal_non_con1 <- tryCatch(gamlssMX(X~1, data=data.gamlss, family=GA, K=2, trace = FALSE),
                                     error = function(e) "error")
     }else{
       marginal_non_con1<-Marginal_Dist1_Par
@@ -376,7 +391,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   if(Marginal_Dist1 == "GamMix(3)"){
     if(is.na(Marginal_Dist1_Par)){
       data.gamlss<-data.frame(X=Data_Con1[,con2])
-      marginal_non_con1 <- tryCatch(gamlssMX(X~1, data=data.gamlss, family=GA, K=3),
+      marginal_non_con1 <- tryCatch(gamlssMX(X~1, data=data.gamlss, family=GA, K=3, trace = FALSE),
                                     error = function(e) "error")
     }else{
       marginal_non_con1<-Marginal_Dist1_Par
@@ -391,7 +406,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
   if(Marginal_Dist1 == "Gum"){
     if(is.na(Marginal_Dist1_Par)){
-      marginal_non_con1 <- gamlss(Data_Con1[,con2]  ~ 1, family= GU)
+      marginal_non_con1 <- gamlss(Data_Con1[,con2]  ~ 1, family= GU, trace = FALSE)
     }else{
       marginal_non_con1<-Marginal_Dist1_Par
     }
@@ -426,7 +441,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
   if(Marginal_Dist1 == "RGum"){
     if(is.na(Marginal_Dist1_Par)){
-      marginal_non_con1 <- gamlss(Data_Con1[,con2] ~ 1,family=RG)
+      marginal_non_con1 <- gamlss(Data_Con1[,con2] ~ 1,family=RG, trace = FALSE)
     }else{
       marginal_non_con1<-Marginal_Dist1_Par
     }
@@ -440,7 +455,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
   if(Marginal_Dist1 == "Twe"){
     if(is.na(Marginal_Dist1_Par)){
-      marginal_non_con1<-tweedie.profile(Data_Con1[,con2] ~ 1,p.vec=seq(1.5, 2.5, by=0.2), do.plot=FALSE)
+      marginal_non_con1<-tweedie_profile(Data_Con1[,con2] ~ 1,p.vec=seq(1.5, 2.5, by=0.2), do.plot=FALSE)
     }else{
       marginal_non_con1<-Marginal_Dist1_Par
     }
@@ -466,6 +481,13 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
 
   ##Fit the specified marginal distribution (Marginal_Dist2) to the non-conditioned variable con1 in Data_Con2.
+  if(Marginal_Dist2 == "ALD"){
+    if(is.na(Marginal_Dist2_Par)){
+      marginal_non_con2<-fit_ald(Data_Con2[,con1])
+    }else{
+      marginal_non_con2<-Marginal_Dist2_Par
+    }
+  }
   if(Marginal_Dist2 == "BS"){
     if(is.na(Marginal_Dist2_Par)){
       bdata2 <- data.frame(shape = exp(-0.5), scale = exp(0.5))
@@ -484,7 +506,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
   if(Marginal_Dist2 == "Gam(2)"){
     if(is.na(Marginal_Dist2_Par)){
-      marginal_non_con2<-fitdistr(Data_Con2[,con1], "gamma")
+      marginal_non_con2<-suppressWarnings(fitdistr(Data_Con2[,con1], "gamma"))
     }else{
       marginal_non_con2<-Marginal_Dist2_Par
     }
@@ -492,7 +514,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   if(Marginal_Dist2 == "Gam(3)"){
     if(is.na(Marginal_Dist2_Par)){
       data.gamlss<-data.frame(X=Data_Con2[,con1])
-      marginal_non_con2 <- tryCatch(gamlss(X~1, data=data.gamlss, family=GG),
+      marginal_non_con2 <- tryCatch(gamlss(X~1, data=data.gamlss, family=GG, trace = FALSE),
                                     error = function(e) "error")
     }else{
       marginal_non_con2<-Marginal_Dist2_Par
@@ -501,7 +523,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   if(Marginal_Dist2 == "GamMix(2)"){
     if(is.na(Marginal_Dist2_Par)){
       data.gamlss<-data.frame(X=Data_Con2[,con1])
-      marginal_non_con2 <- tryCatch(gamlssMX(X~1, data=data.gamlss, family=GA, K=2),
+      marginal_non_con2 <- tryCatch(gamlssMX(X~1, data=data.gamlss, family=GA, K=2, trace = FALSE),
                                     error = function(e) "error")
     }else{
       marginal_non_con2<-Marginal_Dist2_Par
@@ -510,7 +532,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   if(Marginal_Dist2 == "GamMix(3)"){
     if(is.na(Marginal_Dist2_Par)){
       data.gamlss<-data.frame(X=Data_Con2[,con1])
-      marginal_non_con2 <- tryCatch(gamlssMX(X~1, data=data.gamlss, family=GA, K=3),
+      marginal_non_con2 <- tryCatch(gamlssMX(X~1, data=data.gamlss, family=GA, K=3 ,trace = FALSE),
                                     error = function(e) "error")
     }else{
       marginal_non_con2<-Marginal_Dist2_Par
@@ -525,7 +547,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
   if(Marginal_Dist2 == "Gum"){
     if(is.na(Marginal_Dist2_Par)){
-      marginal_non_con2 <- gamlss(Data_Con2[,con1]  ~ 1, family= GU)
+      marginal_non_con2 <- gamlss(Data_Con2[,con1]  ~ 1, family= GU, trace = FALSE)
     }else{
       marginal_non_con2<-Marginal_Dist2_Par
     }
@@ -560,7 +582,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
   if(Marginal_Dist2 == "RGum"){
     if(is.na(Marginal_Dist2_Par)){
-      marginal_non_con2 <- gamlss(Data_Con2[,con1] ~ 1,family=RG)
+      marginal_non_con2 <- gamlss(Data_Con2[,con1] ~ 1,family=RG, trace = FALSE)
     }else{
       marginal_non_con2<-Marginal_Dist2_Par
     }
@@ -574,7 +596,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
   if(Marginal_Dist2 == "Twe"){
     if(is.na(Marginal_Dist2_Par)){
-      marginal_non_con2<-tweedie.profile(Data_Con2[,con1] ~ 1,p.vec=seq(1.5, 2.5, by=0.2), do.plot=FALSE)
+      marginal_non_con2<-tweedie_profile(Data_Con2[,con1] ~ 1,p.vec=seq(1.5, 2.5, by=0.2), do.plot=FALSE)
     }else{
       marginal_non_con2<-Marginal_Dist2_Par
     }
@@ -608,6 +630,9 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
 
   #Transform the realizations of the non-conditioned variable con2 to the original scale using the quantile function of the selected parametric (non-extreme value) distribution (Marginal_Dist1).
+  if(Marginal_Dist1=="ALD"){
+    cop.sample1.non.con<-qald(sample[,con2], as.numeric(marginal_non_con1$estimate[1]), as.numeric(marginal_non_con1$estimate[2]), as.numeric(marginal_non_con1$estimate[3]))
+  }
   if(Marginal_Dist1=="BS"){
     cop.sample1.non.con<-qbisa(sample[,con2], as.numeric(Coef(marginal_non_con1)[1]), as.numeric(Coef(marginal_non_con1)[2]))
   }
@@ -692,6 +717,9 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
 
   #Transform the realizations of the non-conditioned variable con1 to the original scale using the inverse CDF (quantile function) of the selected parametric (non-extreme value) distribution (Marginal_Dist2).
+  if(Marginal_Dist2=="ALD"){
+    cop.sample2.non.con<-qald(sample[,con1], as.numeric(marginal_non_con2$estimate[1]), as.numeric(marginal_non_con2$estimate[2]), as.numeric(marginal_non_con2$estimate[3]))
+  }
   if(Marginal_Dist2=="BS"){
     cop.sample2.non.con<-qbisa(sample[,con1], as.numeric(Coef(marginal_non_con2)[1]), as.numeric(Coef(marginal_non_con2)[2]))
   }
@@ -775,6 +803,13 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
 
   #Fit the specified marginal distribution (Marginal_Dist3) to the non-conditioned variable con4 in Data_Con3.
+  if(Marginal_Dist3 == "ALD"){
+    if(is.na(Marginal_Dist3_Par)){
+      marginal_non_con3<-fit_ald(Data_Con3[,con4])
+    }else{
+      marginal_non_con3<-Marginal_Dist3_Par
+    }
+  }
   if(Marginal_Dist3 == "BS"){
     if(is.na(Marginal_Dist3_Par)){
       bdata2 <- data.frame(shape = exp(-0.5), scale = exp(0.5))
@@ -793,7 +828,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
   if(Marginal_Dist3 == "Gam(2)"){
     if(is.na(Marginal_Dist3_Par)){
-      marginal_non_con3<-fitdistr(Data_Con3[,con4], "gamma")
+      marginal_non_con3<-suppressWarnings(fitdistr(Data_Con3[,con4], "gamma"))
     }else{
       marginal_non_con3<-Marginal_Dist3_Par
     }
@@ -810,7 +845,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   if(Marginal_Dist3 == "GamMix(2)"){
     if(is.na(Marginal_Dist3_Par)){
       data.gamlss<-data.frame(X=Data_Con3[,con4])
-      marginal_non_con3 <- tryCatch(gamlssMX(X~1, data=data.gamlss, family=GA, K=2),
+      marginal_non_con3 <- tryCatch(gamlssMX(X~1, data=data.gamlss, family=GA, K=2, trace = FALSE),
                                     error = function(e) "error")
     }else{
       marginal_non_con3<-Marginal_Dist3_Par
@@ -819,7 +854,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   if(Marginal_Dist3 == "GamMix(3)"){
     if(is.na(Marginal_Dist3_Par)){
       data.gamlss<-data.frame(X=Data_Con3[,con4])
-      marginal_non_con3 <- tryCatch(gamlssMX(X~1, data=data.gamlss, family=GA, K=3),
+      marginal_non_con3 <- tryCatch(gamlssMX(X~1, data=data.gamlss, family=GA, K=3, trace = FALSE),
                                     error = function(e) "error")
     }else{
       marginal_non_con3<-Marginal_Dist3_Par
@@ -834,7 +869,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
   if(Marginal_Dist3 == "Gum"){
     if(is.na(Marginal_Dist3_Par)){
-      marginal_non_con3 <- gamlss(Data_Con3[,con4]  ~ 1, family= GU)
+      marginal_non_con3 <- gamlss(Data_Con3[,con4]  ~ 1, family= GU, trace = FALSE)
     }else{
       marginal_non_con3<-Marginal_Dist3_Par
     }
@@ -869,7 +904,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
   if(Marginal_Dist3 == "RGum"){
     if(is.na(Marginal_Dist3_Par)){
-      marginal_non_con3 <- gamlss(Data_Con3[,con4] ~ 1,family=RG)
+      marginal_non_con3 <- gamlss(Data_Con3[,con4] ~ 1,family=RG, trace = FALSE)
     }else{
       marginal_non_con3<-Marginal_Dist3_Par
     }
@@ -883,14 +918,14 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
   if(Marginal_Dist3 == "Twe"){
     if(is.na(Marginal_Dist3_Par)){
-      marginal_non_con3<-tweedie.profile(Data_Con3[,con4] ~ 1,p.vec=seq(1.5, 2.5, by=0.2), do.plot=FALSE)
+      marginal_non_con3<-tweedie_profile(Data_Con3[,con4] ~ 1,p.vec=seq(1.5, 2.5, by=0.2), do.plot=FALSE)
     }else{
       marginal_non_con3<-Marginal_Dist3_Par
     }
   }
   if(Marginal_Dist3 == "Weib"){
     if(is.na(Marginal_Dist3_Par)){
-      marginal_non_con3<fitdistr(Data_Con3[,con4], "weibull")
+      marginal_non_con3<-fitdistr(Data_Con3[,con4], "weibull")
     }else{
       marginal_non_con3<-Marginal_Dist3_Par
     }
@@ -898,7 +933,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
 
   #Fit the GPD to the conditioned variable con4 in Data_Con4.
   if(is.null(GPD4) & is.na(Thres4) & is.null(Tab4)){
-    Thres4<-quantile(na.omit(Data_Con4[,con4]),u4)
+    Thres4<-quantile(na.omit(Data[,con4]),u4)
   }
 
   if(is.null(GPD4) & GPD_Bayes & is.null(Tab4)){
@@ -909,6 +944,13 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
 
   ##Fit the specified marginal distribution (Marginal_Dist4) to the non-conditioned variable con3 in Data_Con4.
+  if(Marginal_Dist4 == "ALD"){
+    if(is.na(Marginal_Dist4_Par)){
+      marginal_non_con4<-fit_ald(Data_Con4[,con3])
+    }else{
+      marginal_non_con4<-Marginal_Dist4_Par
+    }
+  }
   if(Marginal_Dist4 == "BS"){
     if(is.na(Marginal_Dist4_Par)){
       bdata2 <- data.frame(shape = exp(-0.5), scale = exp(0.5))
@@ -927,7 +969,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
   if(Marginal_Dist4 == "Gam(2)"){
     if(is.na(Marginal_Dist4_Par)){
-      marginal_non_con4<-fitdistr(Data_Con4[,con3], "gamma")
+      marginal_non_con4<-suppressWarnings(fitdistr(Data_Con4[,con3], "gamma"))
     }else{
       marginal_non_con4<-Marginal_Dist4_Par
     }
@@ -944,7 +986,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   if(Marginal_Dist4 == "GamMix(2)"){
     if(is.na(Marginal_Dist4_Par)){
       data.gamlss<-data.frame(X=Data_Con4[,con3])
-      marginal_non_con4 <- tryCatch(gamlssMX(X~1, data=data.gamlss, family=GA, K=2),
+      marginal_non_con4 <- tryCatch(gamlssMX(X~1, data=data.gamlss, family=GA, K=2, trace = FALSE),
                                     error = function(e) "error")
     }else{
       marginal_non_con4<-Marginal_Dist4_Par
@@ -953,7 +995,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   if(Marginal_Dist4 == "GamMix(3)"){
     if(is.na(Marginal_Dist4_Par)){
       data.gamlss<-data.frame(X=Data_Con4[,con3])
-      marginal_non_con4 <- tryCatch(gamlssMX(X~1, data=data.gamlss, family=GA, K=3),
+      marginal_non_con4 <- tryCatch(gamlssMX(X~1, data=data.gamlss, family=GA, K=3, trace = FALSE),
                                     error = function(e) "error")
     }else{
       marginal_non_con4<-Marginal_Dist4_Par
@@ -968,7 +1010,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
   if(Marginal_Dist4 == "Gum"){
     if(is.na(Marginal_Dist4_Par)){
-      marginal_non_con4 <- gamlss(Data_Con4[,con3]  ~ 1, family= GU)
+      marginal_non_con4 <- gamlss(Data_Con4[,con3]  ~ 1, family= GU, trace = FALSE)
     }else{
       marginal_non_con4<-Marginal_Dist4_Par
     }
@@ -1003,7 +1045,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
   if(Marginal_Dist4 == "RGum"){
     if(is.na(Marginal_Dist4_Par)){
-      marginal_non_con4 <- gamlss(Data_Con4[,con3] ~ 1,family=RG)
+      marginal_non_con4 <- gamlss(Data_Con4[,con3] ~ 1,family=RG, trace = FALSE)
     }else{
       marginal_non_con4<-Marginal_Dist4_Par
     }
@@ -1017,7 +1059,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
   if(Marginal_Dist4 == "Twe"){
     if(is.na(Marginal_Dist4_Par)){
-      marginal_non_con4<-tweedie.profile(Data_Con4[,con3] ~ 1,p.vec=seq(1.5, 2.5, by=0.2), do.plot=FALSE)
+      marginal_non_con4<-tweedie_profile(Data_Con4[,con3] ~ 1,p.vec=seq(1.5, 2.5, by=0.2), do.plot=FALSE)
     }else{
       marginal_non_con4<-Marginal_Dist4_Par
     }
@@ -1051,6 +1093,9 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
 
   #Transform the realizations of the non-conditioned variable con2 to the original scale using the quantile function of the selected parametric (non-extreme value) distribution (Marginal_Dist1).
+  if(Marginal_Dist3=="ALD"){
+    cop.sample3.non.con<-qald(sample[,con4], as.numeric(marginal_non_con3$estimate[1]), as.numeric(marginal_non_con3$estimate[2]), as.numeric(marginal_non_con3$estimate[3]))
+  }
   if(Marginal_Dist3=="BS"){
     cop.sample3.non.con<-qbisa(sample[,con4], as.numeric(Coef(marginal_non_con3)[1]), as.numeric(Coef(marginal_non_con3)[2]))
   }
@@ -1072,8 +1117,8 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
                 pi = list(pi1=prob.MX1, pi2=prob.MX2), family=list(fam1="GA", fam2="GA"))
     cop.sample3.non.con <- approx(cdf.MX, xx, sample[,con4])$y
   }
-  if(Marginal_Dist1=="GamMix(3)"){
-    xx <- seq(0, max(Data_Con2[,2])*10, 0.001)
+  if(Marginal_Dist3=="GamMix(3)"){
+    xx <- seq(0, max(Data_Con3[,2])*10, 0.001)
     prob.MX1 <- round(marginal_non_con3$prob[1],3)
     prob.MX2 <- round(marginal_non_con3$prob[2],3)
     prob.MX3 <- 1 - prob.MX1 - prob.MX2
@@ -1135,6 +1180,9 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   }
 
   #Transform the realizations of the non-conditioned variable con1 to the original scale using the inverse CDF (quantile function) of the selected parametric (non-extreme value) distribution (Marginal_Dist2).
+  if(Marginal_Dist4=="ALD"){
+    cop.sample4.non.con<-qald(sample[,con3], as.numeric(marginal_non_con4$estimate[1]), as.numeric(marginal_non_con4$estimate[2]), as.numeric(marginal_non_con4$estimate[3]))
+  }
   if(Marginal_Dist4=="BS"){
     cop.sample4.non.con<-qbisa(sample[,con3], as.numeric(Coef(marginal_non_con4)[1]), as.numeric(Coef(marginal_non_con4)[2]))
   }
@@ -1222,10 +1270,13 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
     }
 
     if(!is.null(Tab1)){
-      con1.x = approx(Tab1[,2],1-1/Tab1[,1],xout=Pgrid[,1])$y
+      con1.x.u = approx(Tab1[,2],1-1/Tab1[,1],xout=Pgrid[,1])$y
     }
 
     #Transform the values of the non-conditioned variable in Data_Con1 (Con2) to the (0,1) scale using the CDF function of the selected parameteric (non-extreme value) distributions
+    if(Marginal_Dist1=="ALD"){
+      con1.y.u<-pald(Pgrid[,2],as.numeric(marginal_non_con1$estimate[1]),as.numeric(marginal_non_con1$estimate[2]),as.numeric(marginal_non_con1$estimate[3]))
+    }
     if(Marginal_Dist1=="BS"){
       con1.y.u<-pbisa(Pgrid[,2],as.numeric(Coef(marginal_non_con1)[1]),as.numeric(Coef(marginal_non_con1)[2]))
     }
@@ -1296,8 +1347,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
     EL_con1<-1/Rate_Con1
 
     #Evaluate the return period at each point on the grid 'u'
-    con1_func<-function(x,y){(1-x-y+UU1[which(con1.x.u==x & con1.y.u==y)]) / EL_con1 }
-    AEP_con1 <- con1_func(con1.x.u,con1.y.u)
+    AEP_con1 <- (1-con1.x.u-con1.y.u+UU1) / EL_con1
 
     ###Converting the grid to the unit square using the fitted distributions for the sample conditioned on variable 2.
 
@@ -1310,10 +1360,13 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
       con2.y.u<-pgpd(Pgrid[,2], u = GPD2$Threshold, sigma = GPD2$sigma, xi = GPD2$xi)
     }
     if(!is.null(Tab2)){
-      con2.y = approx(1-1/Tab2[,1],Tab2[,2],xout=Pgrid[,2])$y
+      con2.y.u = approx(1-1/Tab2[,1],Tab2[,2],xout=Pgrid[,2])$y
     }
 
     #Transform the values of the conditioned variable in Data_Con2 (Con1) to the (0,1) scale using the CDF function of the selected parameteric (non-extreme value) distributions.
+    if(Marginal_Dist2=="ALD"){
+      con2.x.u<-pald(Pgrid[,1], as.numeric(marginal_non_con2$estimate[1]), as.numeric(marginal_non_con2$estimate[2]), as.numeric(marginal_non_con2$estimate[3]))
+    }
     if(Marginal_Dist2=="BS"){
       con2.x.u<-pbisa(Pgrid[,1], as.numeric(Coef(marginal_non_con2)[1]),as.numeric(Coef(marginal_non_con2)[2]))
     }
@@ -1333,7 +1386,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
       cdf.MX<-pMX(xx, mu=list(mu1=exp(marginal_non_con2$models[[1]]$mu.coefficients), mu2=exp(marginal_non_con2$models[[2]]$mu.coefficients)),
                   sigma=list(sigma1=exp(marginal_non_con2$models[[1]]$sigma.coefficients), sigma2=exp(marginal_non_con2$models[[2]]$sigma.coefficients)),
                   pi = list(pi1=prob.MX1, pi2=prob.MX2), family=list(fam1="GA", fam2="GA"))
-      con2.x <- approx(xx, cdf.MX, Pgrid[,1])$y
+      con2.x.u <- approx(xx, cdf.MX, Pgrid[,1])$y
     }
     if(Marginal_Dist2=="GamMix(3)"){
       xx <- seq(0, max(Data_Con1[,1])*10, 0.001)
@@ -1344,13 +1397,13 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
       cdf.MX<-pMX(xx, mu=list(mu1=exp(marginal_non_con2$models[[1]]$mu.coefficients), mu2=exp(marginal_non_con2$models[[2]]$mu.coefficients), mu3=exp(marginal_non_con2$models[[3]]$mu.coefficients)),
                   sigma=list(sigma1=exp(marginal_non_con2$models[[1]]$sigma.coefficients), sigma2=exp(marginal_non_con2$models[[2]]$sigma.coefficients), sigma3=exp(marginal_non_con2$models[[3]]$sigma.coefficients)),
                   pi = list(pi1=prob.MX1, pi2=prob.MX2, pi3=prob.MX3), family=list(fam1="GA", fam2="GA", fam3="GA"))
-      con2.x <- approx(xx, cdf.MX, Pgrid[,1])$y
+      con2.x.u <- approx(xx, cdf.MX, Pgrid[,1])$y
     }
     if(Marginal_Dist2=="Gaus"){
       con2.x.u<-pnorm(Pgrid[,1], as.numeric(marginal_non_con2$estimate[1]), as.numeric(marginal_non_con2$estimate[2]))
     }
     if(Marginal_Dist2=="Gum"){
-      con2.x.u<-qGU(Pgrid[,1],as.numeric(marginal_non_con2$mu.coefficients),exp(as.numeric(marginal_non_con2$sigma.coefficients)))
+      con2.x.u<-pGU(Pgrid[,1],as.numeric(marginal_non_con2$mu.coefficients),exp(as.numeric(marginal_non_con2$sigma.coefficients)))
     }
     if(Marginal_Dist2=="InvG"){
       con2.x.u<-pinvgauss(Pgrid[,1], as.numeric(marginal_non_con2$estimate[1]), as.numeric(marginal_non_con2$estimate[2]))
@@ -1384,8 +1437,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
     EL_con2<-1/Rate_Con2
 
     #Function for evaluating the AEP at each point in the event space
-    con2_func<-function(x,y){ (1-x-y+UU2[which(con2.x.u==x & con2.y.u==y)]) / EL_con2 }
-    AEP_con2 <- con2_func(con2.x.u, con2.y.u)
+    AEP_con2 <- (1-con2.x.u-con2.y.u+UU2) / EL_con2
 
     #Put the two AEPs into a dataframe
     AEP = data.frame(AEP_con1,AEP_con2)
@@ -1402,18 +1454,21 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
     #Transform the values of the conditioned variable of Data_Con1 (Con1) in the grid to the (0,1) scale using the CDF of the GPD contained in the u2gpd function
 
     if(is.null(GPD3) & is.null(Tab3)){
-      con3.x.u<-pgpd(Pgrid[,1], u=Thres3 , sigma=exp(GPD_con3$coefficients[1]),xi= GPD_con3$coefficients[2] )
+      con3.x.u<-pgpd(Pgrid[,1], u=Thres3 , sigma=exp(GPD_con3$coefficients[1]),xi= GPD_con3$coefficients[2])
     }
 
     if(!is.null(GPD3)){
       con3.x.u<-pgpd(Pgrid[,1], u = GPD3$Threshold, sigma = GPD3$sigma, xi = GPD3$xi)
     }
 
-    if(!is.null(Tab1)){
-      con3.x.u = approx(Tab1[,2],1-1/Tab1[,1],xout=Pgrid[,1])$y
+    if(!is.null(Tab3)){
+      con3.x.u = approx(Tab3[,2],1-1/Tab3[,1],xout=Pgrid[,1])$y
     }
 
-    #Transform the values of the non-conditioned variable in Data_Con1 (Con2) to the (0,1) scale using the CDF function of the selected parameteric (non-extreme value) distributions
+    #Transform the values of the non-conditioned variable in Data_Con1 (Con2) to the (0,1) scale using the CDF function of the selected parametric (non-extreme value) distributions
+    if(Marginal_Dist3=="ALD"){
+      con3.y.u<-pald(Pgrid[,2],as.numeric(marginal_non_con3$estimate[1]), as.numeric(marginal_non_con3$estimate[2]), as.numeric(marginal_non_con3$estimate[3]))
+    }
     if(Marginal_Dist3=="BS"){
       con3.y.u<-pbisa(Pgrid[,2],as.numeric(Coef(marginal_non_con3)[1]),as.numeric(Coef(marginal_non_con3)[2]))
     }
@@ -1450,7 +1505,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
       con3.y.u<-pnorm(Pgrid[,2],as.numeric(marginal_non_con3$estimate[1]),as.numeric(marginal_non_con3$estimate[2]))
     }
     if(Marginal_Dist3=="Gum"){
-      con3.x.u<-qGU(Pgrid[,2],as.numeric(marginal_non_con3$mu.coefficients),exp(as.numeric(marginal_non_con3$sigma.coefficients)))
+      con3.y.u<-pGU(Pgrid[,2],as.numeric(marginal_non_con3$mu.coefficients),exp(as.numeric(marginal_non_con3$sigma.coefficients)))
     }
     if(Marginal_Dist3=="InvG"){
       con3.y.u<-pinvgauss(Pgrid[,2],as.numeric(marginal_non_con3$estimate[1]),as.numeric(marginal_non_con3$estimate[2]))
@@ -1484,8 +1539,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
     EL_con3<-1/Rate_Con3
 
     #Evaluate the return period at each point on the grid 'u'
-    con3_func<-function(x,y){(1-x-y+UU3[which(con3.x.u==x & con3.y.u==y)]) / EL_con3 }
-    AEP_con3 <- con3_func(con3.x.u,con3.y.u)
+    AEP_con3 <- (1-con3.x.u-con3.y.u+UU3) / EL_con3
 
     ###Converting the grid to the unit square using the fitted distributions for the sample conditioned on variable 2.
 
@@ -1498,10 +1552,13 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
       con4.y.u<-pgpd(Pgrid[,2], u = GPD4$Threshold, sigma = GPD4$sigma, xi = GPD4$xi)
     }
     if(!is.null(Tab4)){
-      con4.y = approx(1-1/Tab4[,1],Tab4[,2],xout=Pgrid[,2])$y
+      con4.y.u = approx(1-1/Tab4[,1],Tab4[,2],xout=Pgrid[,2])$y
     }
 
-    #Transform the values of the conditioned variable in Data_Con2 (Con1) to the (0,1) scale using the CDF function of the selected parameteric (non-extreme value) distributions.
+    #Transform the values of the conditioned variable in Data_Con2 (Con1) to the (0,1) scale using the CDF function of the selected parametric (non-extreme value) distributions.
+    if(Marginal_Dist4=="ALD"){
+      con4.x.u<-pald(Pgrid[,1],as.numeric(marginal_non_con4$estimate[1]), as.numeric(marginal_non_con4$estimate[2]), as.numeric(marginal_non_con4$estimate[3]))
+    }
     if(Marginal_Dist4=="BS"){
       con4.x.u<-pbisa(Pgrid[,1], as.numeric(Coef(marginal_non_con4)[1]),as.numeric(Coef(marginal_non_con4)[2]))
     }
@@ -1538,7 +1595,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
       con4.x.u<-pnorm(Pgrid[,1], as.numeric(marginal_non_con4$estimate[1]), as.numeric(marginal_non_con4$estimate[2]))
     }
     if(Marginal_Dist4=="Gum"){
-      con4.x.u<-qGU(Pgrid[,1],as.numeric(marginal_non_con4$mu.coefficients),exp(as.numeric(marginal_non_con4$sigma.coefficients)))
+      con4.x.u<-pGU(Pgrid[,1],as.numeric(marginal_non_con4$mu.coefficients),exp(as.numeric(marginal_non_con4$sigma.coefficients)))
     }
     if(Marginal_Dist4=="InvG"){
       con4.x.u<-pinvgauss(Pgrid[,1], as.numeric(marginal_non_con4$estimate[1]), as.numeric(marginal_non_con4$estimate[2]))
@@ -1572,8 +1629,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
     EL_con4<-1/Rate_Con4
 
     #Function for evaluating the AEP at each point in the event space
-    con4_func<-function(x,y){ (1-x-y+UU4[which(con4.x.u==x & con4.y.u==y)]) / EL_con4 }
-    AEP_con4 <- con4_func(con4.x.u, con4.y.u)
+    AEP_con4 <- (1-con4.x.u-con4.y.u+UU4) / EL_con4
 
     #Put the two AEPs into a dataframe
     AEP = data.frame(AEP_con3,AEP_con4)
@@ -1599,7 +1655,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
     #Remove very extreme values that can exert significant leverage on contours
     remove<-which(cop.sample[,1] > Sim_Max*max(Data[,1],na.rm=T) | cop.sample[,2] > Sim_Max*max(Data[,2],na.rm=T))
     if(Isoline_Probs=="Sample"){
-      if(length(remove)>1){
+      if(length(remove)>0){
         cop.sample<-cop.sample[-remove,]
       }
       prediction<-kde(x=cop.sample, eval.points=Iso)$estimate
@@ -1612,7 +1668,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
     ###Extract design event(s)
 
     #Find the 'most likely' design event and add it to the plot (denoted by a diamond).
-    MostLikelyEvent.AND<-data.frame(as.numeric(Iso[which(prediction==max(prediction,na.rm=T)),1]),as.numeric(Iso[which(prediction==max(prediction,na.rm=T)),2]))
+    MostLikelyEvent.AND<-data.frame(as.numeric(Iso[which(prediction==max(prediction,na.rm=T))[1],1]),as.numeric(Iso[which(prediction==max(prediction,na.rm=T))[1],2]))
     colnames(MostLikelyEvent.AND) <- c(names(Data)[1],names(Data)[2])
     MostLikelyEvent[[k]]<-MostLikelyEvent.AND
 
@@ -1621,7 +1677,8 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
     FullDependence[[k]]<-FullDependence.AND
     #Generate a sample of events along the contour. Sample is weighted according to the probabilities
     #given by the KDE estimate for each point on the isoline. Sample size is N_Ensemble.
-    sample.AND <- Iso[sample(1:length(prediction[prediction>0]),size = N_Ensemble, replace = TRUE, prob=prediction[prediction>0]),]
+    pos <- which(prediction>0)
+    sample.AND <- Iso[pos[sample.int(length(pos), size = N_Ensemble, replace = TRUE, prob = prediction[pos])],]
     colnames(sample.AND) <- c(names(Data)[1],names(Data)[2])
     #Put the ensemble of design event into a data frame to form part of the function's output.
     Ensemble[[k]] <- data.frame(sample.AND)
@@ -1654,9 +1711,7 @@ Design_Event_2D_Multi_Pop<-function(Data, Data_Con1, Data_Con2, Data_Con3, Data_
   text(FullDependence[[k]][,1],FullDependence[[k]][,2],paste(RP[k]),col="White",cex=0.5)
   }
 
- RPs = as.numeric(RP_Grid)
-
  #Create a list of outputs.
- res<-list("FullDependence" = FullDependence, "MostLikelyEvent" = MostLikelyEvent, "Ensemble"=Ensemble, "Isoline" = Isoline, "Contour"= Contour, "Quantile_Isoline_1" = Quantile_Isoline_1, "Quantile_Isoline_2" = Quantile_Isoline_2, "Threshold_1" = Thres1, "Threshold_2"=Thres2)
+ res<-list("FullDependence" = FullDependence, "MostLikelyEvent" = MostLikelyEvent, "Ensemble"=Ensemble, "Isoline" = Isoline, "Contour"= Contour, "Quantile_Isoline_1" = Quantile_Isoline_1, "Quantile_Isoline_2" = Quantile_Isoline_2, "Threshold_1" = Thres1, "Threshold_2"=Thres2, "Threshold_3" = Thres3, "Threshold_4" = Thres4)
  return(res)
 }
